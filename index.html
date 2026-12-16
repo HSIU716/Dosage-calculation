@@ -103,7 +103,7 @@
                             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
                                 <i class="fa-solid fa-vial"></i>
                             </span>
-                            <input type="text" id="chemicalNameInput" placeholder="例如：硫化納、硫酸亞鐵、高分子、PAC、次氯酸鈉" oninput="calculate()"
+                            <input type="text" id="chemicalNameInput" placeholder="例如：硫化鈉、硫酸亞鐵、高分子、PAC、次氯酸鈉" oninput="calculate()"
                                 class="w-full h-11 pl-10 pr-9 text-sm font-medium text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white transition">
                             <button type="button" onclick="clearChemicalName()" id="clearChemBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1" title="清除藥劑名稱">
                                 <i class="fa-solid fa-circle-xmark"></i>
@@ -112,7 +112,7 @@
                         <!-- 常見水處理藥劑快選按鈕 -->
                         <div id="chemQuickSelect" class="flex flex-wrap gap-1.5 mt-2">
                             <span class="text-xs text-slate-400 self-center mr-0.5">常見藥劑：</span>
-                            <button type="button" data-chem="硫化納" onclick="setChemicalName('硫化納')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">硫化納</button>
+                            <button type="button" data-chem="硫化鈉" onclick="setChemicalName('硫化鈉')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">硫化鈉</button>
                             <button type="button" data-chem="硫酸亞鐵" onclick="setChemicalName('硫酸亞鐵')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">硫酸亞鐵</button>
                             <button type="button" data-chem="高分子" onclick="setChemicalName('高分子')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">高分子</button>
                             <button type="button" data-chem="PAC" onclick="setChemicalName('PAC')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">PAC</button>
