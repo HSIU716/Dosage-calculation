@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水處理加藥量計算機 | Jar Test 現場工程換算工具</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC & JetBrains Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        slate: {
+                            850: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-gradient-to-r from-slate-900 via-slate-800 to-brand-900 text-white shadow-md">
+        <div class="max-w-5xl mx-auto px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-brand-500/20 border border-brand-400/40 flex items-center justify-center text-brand-300 shadow-inner">
+                    <i class="fa-solid fa-flask-vial text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-wide flex items-center gap-2">
+                        水處理加藥量計算機
+                        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-400/30">Jar Test 現場版</span>
+                    </h1>
+                    <p class="text-xs text-slate-300 mt-0.5">250 mL 瓶杯試驗快速換算定量泵加藥流量</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="resetDefaults()" class="text-xs sm:text-sm px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition flex items-center gap-1.5 active:scale-95">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>重設預設值</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:px-6 space-y-6">
+
+        <!-- 提示訊息框 (替代 alert) -->
+        <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+            <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-sm font-medium">
+                <i id="toast-icon" class="fa-solid fa-circle-check text-brand-400"></i>
+                <span id="toast-msg">已複製到剪貼簿</span>
+            </div>
+        </div>
+
+        <!-- 上半部：左右雙欄計算面板 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 左側欄：參數輸入區 (佔 6 欄) -->
+            <section class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
+                    <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-brand-600"></i>
+                        試驗與現場參數輸入
+                    </h2>
+                    <span class="text-xs text-slate-500 font-mono">基準：250 mL 水樣</span>
+                </div>
+
+                <div class="p-5 space-y-5">
+                    <!-- 0. 藥劑名稱輸入與快選 -->
+                    <div>
+                        <div class="flex justify-between items-baseline mb-1.5">
+                            <label for="chemicalNameInput" class="text-sm font-bold text-slate-700">
+                                藥劑名稱 <span class="text-slate-400 font-normal">(Chemical Name)</span>
+                            </label>
+                            <span class="text-xs text-slate-400">可自訂或點選下方快選</span>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                                <i class="fa-solid fa-vial"></i>
+                            </span>
+                            <input type="text" id="chemicalNameInput" placeholder="例如：硫化納、硫酸亞鐵、高分子、PAC、次氯酸鈉" oninput="calculate()"
+                                class="w-full h-11 pl-10 pr-9 text-sm font-medium text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                            <button type="button" onclick="clearChemicalName()" id="clearChemBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1" title="清除藥劑名稱">
+                                <i class="fa-solid fa-circle-xmark"></i>
+                            </button>
+                        </div>
+                        <!-- 常見水處理藥劑快選按鈕 -->
+                        <div id="chemQuickSelect" class="flex flex-wrap gap-1.5 mt-2">
+                            <span class="text-xs text-slate-400 self-center mr-0.5">常見藥劑：</span>
+                            <button type="button" data-chem="硫化納" onclick="setChemicalName('硫化納')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">硫化納</button>
+                            <button type="button" data-chem="硫酸亞鐵" onclick="setChemicalName('硫酸亞鐵')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">硫酸亞鐵</button>
+                            <button type="button" data-chem="高分子" onclick="setChemicalName('高分子')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">高分子</button>
+                            <button type="button" data-chem="PAC" onclick="setChemicalName('PAC')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">PAC</button>
+                            <button type="button" data-chem="次氯酸鈉" onclick="setChemicalName('次氯酸鈉')" class="chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition">次氯酸鈉</button>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- 1. 瓶杯滴數 -->
+                    <div>
+                        <div class="flex justify-between items-baseline mb-1.5">
+                            <label for="dropsInput" class="text-sm font-bold text-slate-700">
+                                1. 瓶杯試驗滴數 <span class="text-slate-400 font-normal">(Drops)</span>
+                            </label>
+                            <span id="singleDropBadge" class="text-xs font-medium text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200">
+                                1 滴 = 200 ppm
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="adjustValue('dropsInput', -1)" class="w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-lg flex items-center justify-center transition border border-slate-200 shrink-0" aria-label="減少滴數">
+                                <i class="fa-solid fa-minus"></i>
+                            </button>
+                            <div class="relative flex-grow">
+                                <input type="number" id="dropsInput" value="5" min="0" step="0.5" oninput="calculate()"
+                                    class="w-full h-12 px-4 pr-12 text-xl font-mono font-bold text-center text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-400">滴</span>
+                            </div>
+                            <button type="button" onclick="adjustValue('dropsInput', 1)" class="w-12 h-12 rounded-xl bg-brand-50 hover:bg-brand-100 active:bg-brand-200 text-brand-700 font-bold text-lg flex items-center justify-center transition border border-brand-200 shrink-0" aria-label="增加滴數">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+                        <!-- 快速滴數按鈕 -->
+                        <div class="flex flex-wrap gap-1.5 mt-2">
+                            <span class="text-xs text-slate-400 self-center mr-1">快選：</span>
+                            <button type="button" onclick="setValue('dropsInput', 1)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">1 滴</button>
+                            <button type="button" onclick="setValue('dropsInput', 2)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">2 滴</button>
+                            <button type="button" onclick="setValue('dropsInput', 3)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">3 滴</button>
+                            <button type="button" onclick="setValue('dropsInput', 5)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">5 滴</button>
+                            <button type="button" onclick="setValue('dropsInput', 10)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">10 滴</button>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- 2. 系統處理流量 -->
+                    <div>
+                        <div class="flex justify-between items-baseline mb-1.5">
+                            <label for="flowInput" class="text-sm font-bold text-slate-700">
+                                2. 系統處理流量 <span class="text-slate-400 font-normal">(Flow Rate)</span>
+                            </label>
+                            <span class="text-xs text-slate-500">單位：噸/小時 (m³/hr)</span>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="flowInput" value="60" min="0" step="1" oninput="calculate()"
+                                class="w-full h-12 px-4 pr-20 text-xl font-mono font-bold text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white transition">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded">m³/hr</span>
+                        </div>
+                        <!-- 快速流量預設按鈕 -->
+                        <div class="flex flex-wrap gap-1.5 mt-2">
+                            <span class="text-xs text-slate-400 self-center mr-1">常見流量：</span>
+                            <button type="button" onclick="setValue('flowInput', 10)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">10 m³</button>
+                            <button type="button" onclick="setValue('flowInput', 30)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">30 m³</button>
+                            <button type="button" onclick="setValue('flowInput', 60)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">60 m³</button>
+                            <button type="button" onclick="setValue('flowInput', 100)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">100 m³</button>
+                            <button type="button" onclick="setValue('flowInput', 250)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">250 m³</button>
+                            <button type="button" onclick="setValue('flowInput', 500)" class="px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 transition">500 m³</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. 進階參數設定 (可收合) -->
+                    <div class="pt-1">
+                        <button type="button" onclick="toggleAdvanced()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-xs font-bold text-slate-600 transition">
+                            <span class="flex items-center gap-2">
+                                <i class="fa-solid fa-gear text-slate-400"></i>
+                                進階校正參數（水樣體積 / 比重 / 原液稀釋倍數）
+                            </span>
+                            <i id="advChevron" class="fa-solid fa-chevron-down transition-transform duration-200"></i>
+                        </button>
+
+                        <div id="advancedPanel" class="hidden mt-3 p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3.5 text-sm">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label for="sampleVolInput" class="block text-xs font-semibold text-slate-600 mb-1">水樣體積 (mL)</label>
+                                    <input type="number" id="sampleVolInput" value="250" min="1" step="50" oninput="calculate()"
+                                        class="w-full h-9 px-3 font-mono text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500">
+                                    <p class="text-[11px] text-slate-400 mt-1">預設 250 mL (200 ppm/滴)</p>
+                                </div>
+                                <div>
+                                    <label for="sgInput" class="block text-xs font-semibold text-slate-600 mb-1">藥液比重 (g/cm³)</label>
+                                    <input type="number" id="sgInput" value="1.00" min="0.5" max="2.5" step="0.01" oninput="calculate()"
+                                        class="w-full h-9 px-3 font-mono text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500">
+                                    <p class="text-[11px] text-slate-400 mt-1">PAC 約 1.18~1.20</p>
+                                </div>
+                                <div>
+                                    <label for="dilutionInput" class="block text-xs font-semibold text-slate-600 mb-1">試驗藥液稀釋倍數</label>
+                                    <input type="number" id="dilutionInput" value="1" min="0.01" step="1" oninput="calculate()"
+                                        class="w-full h-9 px-3 font-mono text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500">
+                                    <p class="text-[11px] text-slate-400 mt-1">原液滴定填 1；稀釋10倍填 10</p>
+                                </div>
+                            </div>
+                            <p class="text-xs text-slate-500 bg-white p-2.5 rounded-lg border border-slate-200/60 leading-relaxed">
+                                <i class="fa-solid fa-circle-info text-brand-600 mr-1"></i>
+                                <strong>現場提示：</strong>若瓶杯試驗使用「原液」直接滴定且水樣為 250 mL，維持預設值（250 / 1.00 / 1）即可完全對應標準公式 <code class="text-brand-700 font-mono">滴數 × 200 × 流量 / 60</code>。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右側欄：計算結果顯示區 (佔 6 欄) -->
+            <section class="lg:col-span-6 space-y-4">
+                <!-- 主要結果主卡片 -->
+                <div class="bg-gradient-to-br from-slate-900 via-slate-850 to-brand-950 text-white rounded-2xl shadow-lg border border-slate-700/80 p-5 sm:p-6 relative overflow-hidden">
+                    <!-- 背景裝飾圓圈 -->
+                    <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-brand-500/10 blur-2xl pointer-events-none"></div>
+
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-300 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-brand-400 animate-pulse"></span>
+                            建議定量泵加藥量<span id="headerChemBadge" class="hidden ml-1 px-2 py-0.5 rounded bg-brand-500/20 text-brand-200 normal-case font-semibold"></span>
+                        </span>
+                        <span id="formulaTag" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white/10 text-slate-300">
+                            標準公式模式
+                        </span>
+                    </div>
+
+                    <!-- 核心大數字 -->
+                    <div class="my-3 flex items-baseline gap-3">
+                        <div id="resultPerMin" class="text-4xl sm:text-5xl font-mono font-bold tracking-tight text-white">
+                            1,000
+                        </div>
+                        <div class="text-lg sm:text-xl font-bold text-brand-300">
+                            mL/min <span class="text-xs font-normal text-slate-400">(cc/分)</span>
+                        </div>
+                    </div>
+
+                    <!-- 若比重不等於 1 時顯示重量流速 -->
+                    <div id="weightFlowNote" class="hidden mb-3 text-xs text-amber-300 bg-amber-500/10 border border-amber-400/20 rounded-lg px-3 py-1.5">
+                        <i class="fa-solid fa-scale-balanced mr-1"></i>
+                        依比重 <span id="displaySg" class="font-mono font-bold">1.00</span> 換算重量加藥量：<span id="resultGramPerMin" class="font-mono font-bold">1,000</span> g/min
+                    </div>
+
+                    <!-- 算式代入過程展示盒 -->
+                    <div class="mt-4 p-3.5 rounded-xl bg-black/30 border border-white/10 font-mono text-xs sm:text-sm space-y-1.5">
+                        <div class="text-slate-400 text-[11px] flex justify-between">
+                            <span>計算公式代入過程：</span>
+                            <span>1 ppm = 1 g/m³</span>
+                        </div>
+                        <div id="formulaSubstitution" class="text-brand-200 break-all leading-relaxed">
+                            ( 5 滴 × 200 ppm × 60 m³/hr ) ÷ 60 min = 1,000 mL/min
+                        </div>
+                    </div>
+
+                    <!-- 若比重不等於 1 時顯示重量流速 -->
+                    <div id="weightFlowNote" class="hidden mb-3 text-xs text-amber-300 bg-amber-500/10 border border-amber-400/20 rounded-lg px-3 py-1.5">
+                        <i class="fa-solid fa-scale-balanced mr-1"></i>
+                        依比重 <span id="displaySg" class="font-mono font-bold">1.00</span> 換算重量加藥量：<span id="resultGramPerMin" class="font-mono font-bold">1000.00</span> g/min
+                    </div>
+
+                    <!-- 算式代入過程展示盒 -->
+                    <div class="mt-4 p-3.5 rounded-xl bg-black/30 border border-white/10 font-mono text-xs sm:text-sm space-y-1.5">
+                        <div class="text-slate-400 text-[11px] flex justify-between">
+                            <span>計算公式代入過程：</span>
+                            <span>1 ppm = 1 g/m³</span>
+                        </div>
+                        <div id="formulaSubstitution" class="text-brand-200 break-all leading-relaxed">
+                            ( 5 滴 × 200 ppm × 60 m³/hr ) ÷ 60 min = 1,000.00 mL/min
+                        </div>
+                    </div>
+
+                    <!-- 操作按鈕列 -->
+                    <div class="mt-5 grid grid-cols-2 gap-3">
+                        <button type="button" onclick="copyResult()" class="py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-500 active:scale-95 text-white font-bold text-sm shadow-md shadow-brand-950/50 transition flex items-center justify-center gap-2">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>複製計算結果</span>
+                        </button>
+                        <button type="button" onclick="saveRecord()" class="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white font-bold text-sm border border-white/15 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-bookmark text-brand-300"></i>
+                            <span>儲存至比對表</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 副指標數據三格卡片 -->
+                <div class="grid grid-cols-3 gap-3">
+                    <!-- 加藥濃度 -->
+                    <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1">
+                            <i class="fa-solid fa-droplet text-sky-500"></i>
+                            加藥濃度
+                        </div>
+                        <div id="resultPpm" class="text-lg sm:text-xl font-mono font-bold text-slate-800 truncate">
+                            1,000
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">ppm (mg/L)</div>
+                    </div>
+
+                    <!-- 每小時加藥量 -->
+                    <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1">
+                            <i class="fa-regular fa-clock text-brand-600"></i>
+                            每小時用量
+                        </div>
+                        <div id="resultPerHour" class="text-lg sm:text-xl font-mono font-bold text-slate-800 truncate">
+                            60
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">L/hr (公升/時)</div>
+                    </div>
+
+                    <!-- 每日預估加藥量 -->
+                    <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1">
+                            <i class="fa-regular fa-calendar-days text-indigo-500"></i>
+                            每日預估量
+                        </div>
+                        <div id="resultPerDay" class="text-lg sm:text-xl font-mono font-bold text-slate-800 truncate">
+                            1,440
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">L/day (24hr計)</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 下半部：瓶杯試驗紀錄表 & 公式原理說明 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- 試驗紀錄比對表 (佔 7 欄) -->
+            <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+                <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-brand-600"></i>
+                        瓶杯試驗 (Jar Test) 紀錄暫存表
+                    </h3>
+                    <div id="tableActions" class="hidden flex items-center gap-2">
+                        <button type="button" onclick="copyAllRecords()" class="text-xs text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 font-semibold px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                            <i class="fa-regular fa-copy"></i>複製整份比對表
+                        </button>
+                        <button type="button" onclick="clearRecords()" class="text-xs text-rose-600 hover:text-rose-700 font-medium px-2 py-1 rounded-lg hover:bg-rose-50 transition">
+                            <i class="fa-solid fa-trash-can mr-1"></i>清除全部
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-4 flex-grow">
+                    <div id="emptyRecords" class="text-center py-8 text-slate-400 text-sm">
+                        <i class="fa-regular fa-folder-open text-2xl mb-2 block text-slate-300"></i>
+                        尚未儲存任何紀錄，點擊右上方「儲存至比對表」可記錄多組藥劑與滴數結果。
+                    </div>
+
+                    <div id="tableWrapper" class="hidden overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-500 font-semibold">
+                                    <th class="py-2 px-2 min-w-[115px]">藥劑名稱 <span class="text-[10px] font-normal text-slate-400">(可點選修改)</span></th>
+                                    <th class="py-2 px-2">滴數</th>
+                                    <th class="py-2 px-2">濃度(ppm)</th>
+                                    <th class="py-2 px-2">流量(m³)</th>
+                                    <th class="py-2 px-2 text-brand-700">加藥量(mL/min)</th>
+                                    <th class="py-2 px-2">日用量(L/d)</th>
+                                    <th class="py-2 px-1 text-right">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsBody" class="divide-y divide-slate-100 font-mono">
+                                <!-- 動態插入紀錄 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 公式原理與推導說明卡片 (佔 5 欄) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-brand-600"></i>
+                    公式原理與單位換算說明
+                </h3>
+                <div class="text-xs text-slate-600 space-y-2.5 leading-relaxed">
+                    <div class="p-3 rounded-xl bg-brand-50/70 border border-brand-100 text-slate-700">
+                        <div class="font-bold text-brand-800 mb-1">1. 為何 250 mL 水樣下「1 滴 = 200 ppm」？</div>
+                        標準滴管每 20 滴約為 1 mL（即 <strong>1 滴 ≈ 0.05 mL</strong>）。當滴入 <strong>250 mL</strong> 水樣時：
+                        <div class="font-mono text-[11px] bg-white px-2.5 py-1.5 rounded border border-brand-200/60 mt-1.5 text-brand-900">
+                            0.05 mL ÷ 250 mL = 0.0002 = 200 ppm (mg/L)
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="font-bold text-slate-700 mb-0.5">2. 每分鐘加藥量 (mL/min) 推導：</div>
+                        <ul class="list-disc list-inside space-y-1 text-slate-600">
+                            <li>總加藥濃度 = <code class="font-mono text-slate-800">滴數 × 200 ppm</code></li>
+                            <li>每小時需藥量 (g/hr) = <code class="font-mono text-slate-800">ppm × 流量(m³/hr)</code></li>
+                            <li>換算每分鐘 (g/min) = <code class="font-mono text-slate-800">(滴數 × 200 × 流量) ÷ 60 min</code></li>
+                            <li>若藥液比重為 1.0，<strong>1 g/min 即等於 1 mL/min</strong>。</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="max-w-5xl w-full mx-auto px-4 py-5 text-center text-xs text-slate-400">
+        水處理工程輔助工具 · 計算結果僅供現場定量泵設定參考，實際請依現場水質與藥劑比重校正
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'jar_test_dosing_records_v1';
+        // 儲存比對紀錄的陣列
+        let savedRecords = [];
+        // 當前計算狀態快取
+        let currentCalc = {};
+
+        /**
+         * 格式化數字千分位（預設四捨五入取整數，不顯示小數點）
+         */
+        function formatNum(num, decimals = 0) {
+            if (isNaN(num) || !isFinite(num)) return '0';
+            const factor = Math.pow(10, decimals);
+            const rounded = Math.round(num * factor) / factor;
+            return rounded.toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        /**
+         * 核心計算邏輯
+         */
+        function calculate() {
+            const chemicalName = document.getElementById('chemicalNameInput').value.trim();
+            const drops = Math.max(0, parseFloat(document.getElementById('dropsInput').value) || 0);
+            const flow = Math.max(0, parseFloat(document.getElementById('flowInput').value) || 0);
+            const sampleVol = Math.max(1, parseFloat(document.getElementById('sampleVolInput').value) || 250);
+            const sg = Math.max(0.1, parseFloat(document.getElementById('sgInput').value) || 1.0);
+            const dilution = Math.max(0.001, parseFloat(document.getElementById('dilutionInput').value) || 1);
+
+            // 控制藥劑名稱清除按鈕與主卡片藥劑徽章顯示
+            const clearChemBtn = document.getElementById('clearChemBtn');
+            const headerChemBadge = document.getElementById('headerChemBadge');
+            if (chemicalName) {
+                clearChemBtn.classList.remove('hidden');
+                headerChemBadge.textContent = chemicalName;
+                headerChemBadge.classList.remove('hidden');
+            } else {
+                clearChemBtn.classList.add('hidden');
+                headerChemBadge.classList.add('hidden');
+            }
+
+            // 同步更新常見藥劑快選按鈕的高亮選取狀態
+            document.querySelectorAll('.chem-quick-btn').forEach(btn => {
+                if (btn.dataset.chem === chemicalName) {
+                    btn.className = 'chem-quick-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-brand-600 text-white border border-brand-600 shadow-sm transition';
+                } else {
+                    btn.className = 'chem-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-600 border border-transparent transition';
+                }
+            });
+
+            // 1 滴 = 0.05 mL，計算單滴對應的 ppm 係數（250 mL 下為 200 ppm）
+            // 若水樣非 250 mL 或試驗藥液有稀釋，依比例自動換算
+            const basePpmPerDrop = (0.05 / sampleVol) * 1000000;
+            const effectivePpmPerDrop = basePpmPerDrop / dilution;
+
+            // 更新單滴係數徽章（整數顯示）
+            document.getElementById('singleDropBadge').textContent = `1 滴 = ${formatNum(effectivePpmPerDrop, 0)} ppm`;
+
+            // 判斷是否為標準模式 (250mL, 比重1.0, 原液1倍)
+            const isStandard = (sampleVol === 250 && sg === 1 && dilution === 1);
+            const formulaTag = document.getElementById('formulaTag');
+            if (isStandard) {
+                formulaTag.textContent = '標準公式：滴數 × 200 × 流量 / 60';
+                formulaTag.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 border border-brand-400/30';
+            } else {
+                formulaTag.textContent = '已套用進階參數校正';
+                formulaTag.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30';
+            }
+
+            // 目標投藥濃度 (ppm = mg/L = g/m³)
+            const targetPpm = drops * effectivePpmPerDrop;
+
+            // 有效藥劑重量流速 (g/min) = (ppm * m³/hr) / 60 min
+            const activeGramPerMin = (targetPpm * flow) / 60;
+
+            // 換算實際現場原液體積加藥量 (mL/min)
+            // 若比重為 1 且原液為 1 倍，mlPerMin 完全等於 (drops * 200 * flow) / 60
+            const mlPerMin = (activeGramPerMin * dilution) / sg;
+
+            // 每小時加藥量 (L/hr) = (mL/min * 60) / 1000
+            const literPerHour = (mlPerMin * 60) / 1000;
+
+            // 每日加藥量 (L/day) = L/hr * 24
+            const literPerDay = literPerHour * 24;
+
+            // 更新畫面數值（全部四捨五入取整數，無小數點）
+            document.getElementById('resultPerMin').textContent = formatNum(mlPerMin, 0);
+            document.getElementById('resultPpm').textContent = formatNum(targetPpm, 0);
+            document.getElementById('resultPerHour').textContent = formatNum(literPerHour, 0);
+            document.getElementById('resultPerDay').textContent = formatNum(literPerDay, 0);
+
+            // 若比重 != 1，顯示重量流速提示（整數顯示）
+            const weightNote = document.getElementById('weightFlowNote');
+            if (sg !== 1) {
+                weightNote.classList.remove('hidden');
+                document.getElementById('displaySg').textContent = sg.toFixed(2);
+                document.getElementById('resultGramPerMin').textContent = formatNum(mlPerMin * sg, 0);
+            } else {
+                weightNote.classList.add('hidden');
+            }
+
+            // 更新算式代入過程（整數顯示）
+            const ppmCoeffDisplay = formatNum(effectivePpmPerDrop, 0);
+            let subText = `( ${drops} 滴 × ${ppmCoeffDisplay} ppm × ${flow} m³/hr ) ÷ 60 min`;
+            if (sg !== 1) {
+                subText += ` ÷ 比重 ${sg}`;
+            }
+            subText += ` = ${formatNum(mlPerMin, 0)} mL/min`;
+            document.getElementById('formulaSubstitution').textContent = subText;
+
+            // 儲存當前狀態供複製與紀錄使用
+            currentCalc = {
+                chemicalName,
+                drops,
+                flow,
+                sampleVol,
+                sg,
+                dilution,
+                effectivePpmPerDrop,
+                targetPpm,
+                mlPerMin,
+                literPerHour,
+                literPerDay
+            };
+        }
+
+        /**
+         * 通用剪貼簿複製函式
+         */
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('複製失敗，請手動選取文字', true);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * 一鍵複製計算結果
+         */
+        function copyResult() {
+            const c = currentCalc;
+            const lines = [`【水處理加藥量計算結果】`];
+            if (c.chemicalName) {
+                lines.push(`• 藥劑名稱：${c.chemicalName}`);
+            }
+            lines.push(
+                `• 瓶杯滴數：${c.drops} 滴 (${c.sampleVol}mL水樣)`,
+                `• 處理流量：${c.flow} m³/hr`,
+                `• 加藥濃度：${formatNum(c.targetPpm, 0)} ppm`,
+                `• 每分鐘加藥量：${formatNum(c.mlPerMin, 0)} mL/min`,
+                `• 每小時加藥量：${formatNum(c.literPerHour, 0)} L/hr`,
+                `• 每日預估用量：${formatNum(c.literPerDay, 0)} L/day`
+            );
+            copyTextToClipboard(lines.join('\n'), '已複製完整加藥計算結果！');
+        }
+
+        /**
+         * 複製整份比對表（方便貼上 LINE 或工程報告）
+         */
+        function copyAllRecords() {
+            if (savedRecords.length === 0) return;
+            const header = `【瓶杯試驗 (Jar Test) 加藥比對表】`;
+            // 依儲存先後順序排列（最舊到最新，符合試驗順序）
+            const ordered = [...savedRecords].reverse();
+            const rows = ordered.map((rec, idx) => {
+                const name = rec.chemicalName || `試驗 #${idx + 1}`;
+                return `${idx + 1}. 【${name}】${rec.drops} 滴 (${formatNum(rec.targetPpm, 0)} ppm)｜流量 ${rec.flow} m³/hr ➔ 加藥量 ${formatNum(rec.mlPerMin, 0)} mL/min (日用量 ${formatNum(rec.literPerDay, 0)} L/d)`;
+            });
+            copyTextToClipboard([header, ...rows].join('\n'), `已複製全部 ${savedRecords.length} 筆比對紀錄！`);
+        }
+
+        /**
+         * 同步儲存至 localStorage
+         */
+        function persistRecords() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecords));
+            } catch (e) {
+                // 忽略無痕模式或空間限制錯誤
+            }
+        }
+
+        function loadPersistedRecords() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    savedRecords = JSON.parse(raw) || [];
+                }
+            } catch (e) {
+                savedRecords = [];
+            }
+        }
+
+        /**
+         * 儲存至試驗比對表
+         */
+        function saveRecord() {
+            const id = Date.now();
+            const defaultName = `試驗 #${savedRecords.length + 1}`;
+            const finalName = currentCalc.chemicalName || defaultName;
+
+            savedRecords.unshift({
+                id,
+                ...currentCalc,
+                chemicalName: finalName
+            });
+            persistRecords();
+            renderRecords();
+            showToast(`已儲存「${finalName}」至比對表`);
+        }
+
+        /**
+         * 在比對表中直接修改藥劑名稱
+         */
+        function updateRecordName(id, newName) {
+            const target = savedRecords.find(item => item.id === id);
+            if (target) {
+                const trimmed = newName.trim();
+                target.chemicalName = trimmed || '未命名藥劑';
+                persistRecords();
+                renderRecords();
+            }
+        }
+
+        /**
+         * 刪除單筆紀錄
+         */
+        function deleteRecord(id) {
+            savedRecords = savedRecords.filter(item => item.id !== id);
+            persistRecords();
+            renderRecords();
+        }
+
+        /**
+         * 清除所有紀錄
+         */
+        function clearRecords() {
+            savedRecords = [];
+            persistRecords();
+            renderRecords();
+            showToast('已清除所有紀錄');
+        }
+
+        /**
+         * HTML 特殊字元跳脫，避免藥劑名稱含引號時破版
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /**
+         * 渲染紀錄表格
+         */
+        function renderRecords() {
+            const emptyEl = document.getElementById('emptyRecords');
+            const tableWrapper = document.getElementById('tableWrapper');
+            const tbody = document.getElementById('recordsBody');
+            const tableActions = document.getElementById('tableActions');
+
+            if (savedRecords.length === 0) {
+                emptyEl.classList.remove('hidden');
+                tableWrapper.classList.add('hidden');
+                tableActions.classList.add('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            tableWrapper.classList.remove('hidden');
+            tableActions.classList.remove('hidden');
+
+            tbody.innerHTML = savedRecords.map(rec => `
+                <tr class="hover:bg-slate-50 transition group">
+                    <td class="py-2 px-2 font-sans">
+                        <input type="text" value="${escapeHtml(rec.chemicalName || '未命名藥劑')}"
+                            onchange="updateRecordName(${rec.id}, this.value)"
+                            aria-label="編輯藥劑名稱"
+                            class="w-full min-w-[105px] px-2 py-1 text-xs sm:text-sm font-bold text-slate-800 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-200 focus:border-brand-500 rounded-md focus:outline-none transition">
+                    </td>
+                    <td class="py-2.5 px-2 font-bold text-slate-800 whitespace-nowrap">${rec.drops} 滴</td>
+                    <td class="py-2.5 px-2 text-slate-600">${formatNum(rec.targetPpm, 0)}</td>
+                    <td class="py-2.5 px-2 text-slate-600">${rec.flow}</td>
+                    <td class="py-2.5 px-2 font-bold text-brand-700">${formatNum(rec.mlPerMin, 0)}</td>
+                    <td class="py-2.5 px-2 text-slate-600">${formatNum(rec.literPerDay, 0)}</td>
+                    <td class="py-2.5 px-1 text-right">
+                        <button onclick="deleteRecord(${rec.id})" class="text-slate-400 hover:text-rose-500 p-1 transition" title="刪除此筆">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        /**
+         * 顯示底部提示 Toast
+         */
+        let toastTimer;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.textContent = message;
+            toastIcon.className = isError
+                ? 'fa-solid fa-circle-exclamation text-rose-400'
+                : 'fa-solid fa-circle-check text-brand-400';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // 頁面載入時讀取既有紀錄並執行初始計算
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPersistedRecords();
+            renderRecords();
+            calculate();
+        });
+    </script>
+</body>
+</html>
