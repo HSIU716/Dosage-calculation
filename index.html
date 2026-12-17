@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>水處理加藥量計算機 | Jar Test 現場換算工具</title>
+  <title>加藥量計算機</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -406,7 +406,7 @@
   <div class="container">
     <header>
       <h1>水處理加藥量計算機</h1>
-      <p>Jar Test 現場換算工具｜預設基準：200 mL 水樣、1 滴 = 250 ppm（全面四捨五入取整數）</p>
+      <p>200 mL 水樣基準｜1 滴 = 250 ppm（全面四捨五入取整數）</p>
     </header>
 
     <div class="grid">
@@ -433,7 +433,7 @@
         </div>
 
         <div class="field">
-          <label for="drops">瓶杯試驗滴數</label>
+          <label for="drops">滴數</label>
           <div class="input-row">
             <input type="number" id="drops" min="0" step="1" value="1" inputmode="decimal" />
             <span class="unit">滴</span>
@@ -449,7 +449,7 @@
         </div>
 
         <details>
-          <summary>進階現場校正（水樣體積、比重、稀釋倍數）</summary>
+          <summary>進階校正（水樣體積、比重、稀釋倍數）</summary>
           <div class="advanced-grid">
             <div class="field" style="margin-bottom:0;">
               <label for="sampleVol">水樣體積 (mL)</label>
@@ -520,7 +520,7 @@
     <!-- 比對表 -->
     <section class="card">
       <div class="card-title" style="flex-wrap:wrap;">
-        <span>Jar Test 藥劑比對表（自動暫存）</span>
+        <span>藥劑比對表（自動暫存）</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary btn-sm" id="copyTableBtn">複製整份比對表</button>
           <button type="button" class="btn-danger-text" id="clearTableBtn">清空紀錄</button>
@@ -534,7 +534,7 @@
   <div class="toast" id="toast">已複製到剪貼簿</div>
 
   <script>
-    const STORAGE_KEY = "jartest_dosing_records_v2";
+    const STORAGE_KEY = "dosing_calculator_records_v3";
     const chemNameInput = document.getElementById("chemName");
     const dropsInput = document.getElementById("drops");
     const flowRateInput = document.getElementById("flowRate");
@@ -661,7 +661,7 @@
 
     function renderTable() {
       if (!records.length) {
-        tableContainer.innerHTML = `<div class="empty-state">尚未儲存試驗紀錄。輸入參數後點擊「儲存至比對表」即可開始比對。</div>`;
+        tableContainer.innerHTML = `<div class="empty-state">尚未儲存紀錄。輸入參數後點擊「儲存至比對表」即可開始比對。</div>`;
         return;
       }
 
@@ -725,10 +725,10 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function buildSingleResultText() {
@@ -737,13 +737,12 @@
       return [
         `【加藥量計算結果】${title}`,
         `基準水樣：${r.sampleVol} mL（1 滴 = ${r.coeff} ppm）`,
-        `瓶杯滴數：${r.drops} 滴（加藥濃度 ${r.ppm} ppm）`,
+        `滴數：${r.drops} 滴（加藥濃度 ${r.ppm} ppm）`,
         `廢水流量：${r.flow} m³/hr`,
         `建議加藥量：${r.mlMin} mL/min（${r.lHr} L/hr｜${r.lDay} L/day）`
       ].join("\n");
     }
 
-    // 事件綁定
     [dropsInput, flowRateInput, sampleVolInput, basePpmInput, sgInput, dilutionInput].forEach((el) => {
       el.addEventListener("input", renderResult);
     });
@@ -777,7 +776,7 @@
 
     document.getElementById("saveBtn").addEventListener("click", () => {
       const r = getCalculated();
-      const label = r.chem || `試驗 #${records.length + 1}`;
+      const label = r.chem || `紀錄 #${records.length + 1}`;
       records.push({
         chem: label,
         drops: r.drops,
@@ -805,9 +804,9 @@
         showToast("目前比對表沒有資料");
         return;
       }
-      const lines = ["【Jar Test 加藥量比對表】"];
+      const lines = ["【加藥量比對表】"];
       records.forEach((rec, i) => {
-        const name = rec.chem || `試驗 #${i + 1}`;
+        const name = rec.chem || `紀錄 #${i + 1}`;
         lines.push(`${i + 1}. ${name}｜${rec.drops} 滴 (${rec.ppm} ppm)｜流量 ${rec.flow} m³/hr｜加藥 ${rec.mlMin} mL/min (${rec.lHr} L/hr, ${rec.lDay} L/day)`);
       });
       copyText(lines.join("\n"), "已複製整份比對表");
@@ -823,7 +822,6 @@
       }
     });
 
-    // 初始化
     syncChipHighlight();
     renderResult();
     renderTable();
