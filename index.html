@@ -11,12 +11,11 @@
 <body>
 
 <main>
-<h1>水處理加藥量計算機</h1><p class="intro">200 mL 水樣基準 ・ 1 滴 = 250 ppm (v/v) ・ 瓶杯試驗加藥量即時計算</p>
+<h1>水處理加藥量計算機</h1><p class="intro">200 mL 水樣基準 ・ 1 滴 = 250 ppm ・ 瓶杯試驗加藥量即時計算</p>
 <div class="layout">
 <section class="panel input-panel" aria-labelledby="inputs-title">
 <div class="panel-heading"><h2 id="inputs-title">參數設定</h2><button type="button" id="reset">重設範例</button></div>
-<div class="field chemical-field"><label for="chemical">藥劑名稱（可自訂或點選快選）</label><div class="input-wrap"><input id="chemical" type="text" maxlength="80" placeholder="輸入或點選下方常用藥劑" autocomplete="off"></div><div class="quick-picks" id="quick-picks" aria-label="常用藥劑"><button type="button" aria-pressed="false">PAC</button><button type="button" aria-pressed="false">硫酸鋁</button><button type="button" aria-pressed="false">氯化鐵</button><button type="button" aria-pressed="false">硫酸亞鐵</button><button type="button" aria-pressed="false">NaOH</button><button type="button" aria-pressed="false">硫酸</button><button type="button" aria-pressed="false">高分子</button></div></div>
-<div class="field"><label for="drops">瓶杯試驗滴數</label><div class="input-wrap"><input id="drops" type="number" inputmode="decimal" min="0" step="any" value="3"><span class="unit">滴</span></div><p class="hint">請輸入試驗達到所需處理效果的滴數。</p></div>
+<div class="field chemical-field"><label for="chemical">藥劑名稱（可自訂或點選快選）</label><div class="input-wrap"><input id="chemical" type="text" maxlength="80" placeholder="輸入或點選下方常用藥劑" autocomplete="off"></div><div class="quick-picks" id="quick-picks" aria-label="常用藥劑"><button type="button" aria-pressed="false">PAC</button><button type="button" aria-pressed="false">硫化鈉</button><button type="button" a<button type="button" aria-pressed="false">硫酸亞鐵</button><button type="button" aria-pressed="false">NaOH</button><button type="button" aria-pressed="false">硫酸</button>
 <div class="field"><label for="flow">廢水流量</label><div class="input-wrap"><input id="flow" type="number" inputmode="decimal" min="0" step="any" value="10"><span class="unit">m³/h</span></div><p class="hint">每小時實際進流水量（CMH）。</p></div>
 <div class="fixed-pair"><span>單滴係數 <b>250 ppm/滴</b></span><span>時間換算 <b>60 min</b></span></div>
 <div id="error" class="status" role="alert"></div>
@@ -26,7 +25,7 @@
 <h2 id="results-title">即時計算結果</h2>
 <div class="results-top"><div class="result-label">定量泵建議加藥量（每分鐘）</div><div class="result-name" id="result-name" hidden></div><div class="main-value"><strong id="mlmin">125</strong><span>mL/min</span></div><p class="result-caption">依瓶杯試驗體積比例換算之加藥流量</p></div>
 <div class="equations"><b>計算過程</b><p id="calc1">3 × 250 = 750 ppm</p><p id="calc2">750 × 10 ÷ 60 = 125 mL/min</p></div>
-<div class="result-grid"><div class="metric"><span>投加比例</span><strong id="ppm">750</strong> <small>ppm (v/v)</small></div><div class="metric"><span>每立方米水量用藥</span><strong id="lm3">0.75</strong> <small>L/m³</small></div></div>
+<div class="result-grid"><div class="metric"><span>投加比例</span><strong id="ppm">750</strong> <small>ppm </small></div><div class="metric"><span>每立方米水量用藥</span><strong id="lm3">0.75</strong> <small>L/m³</small></div></div>
 
 <div class="method"><p><strong>加藥量（mL/min）＝ 瓶杯滴數 × 250（ppm/滴）× 流量（m³/h）÷ 60</strong></p><p>以 200 mL 水樣為基準，假設每滴藥液為 0.05 mL，即 250 ppm（體積比，v/v）。依相同藥液的體積投加比例換算泵浦流量；每立方米水量用藥為 L/m³。</p><p class="notice">實際使用前請確認滴管滴量（0.05 mL/滴）、瓶杯試驗藥液與現場投加藥液的配製濃度一致，並校正定量泵實際流量。若藥液濃度不同，須另行換算；本工具的 ppm 不代表有效成分質量濃度（mg/L）。</p></div>
 </section>
